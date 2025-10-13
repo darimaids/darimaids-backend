@@ -61,16 +61,15 @@ export const registerWorker = async (req: Request, res: Response, next: NextFunc
     }
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
-
-    const workerExperience = workExperience
-      ? {
-          yearOfExperience: workExperience.yearOfExperience || null,
-          preferredService: workExperience.preferredService || null,
-          preferredWorkArea: workExperience.preferredWorkArea || null,
-          availability: workExperience.availability || null,
-          shortBio: workExperience.shortBio || null,
-        }
-      : {};
+    
+    let workerExperience = workExperience;
+    if (typeof workerExperience === "string") {
+      try {
+        workerExperience = JSON.parse(workerExperience);
+      } catch (err) {
+        return res.status(400).json({ message: "Invalid worker Experience format" });
+      }
+    }
 
     const image = (req as any).uploadedImages?.[0]?.url || null;
 
