@@ -1,0 +1,44 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import errorMiddleware from './src/middlewares/error.middleware';
+import connectDB from './src/connection/database';
+import userRouter from './src/modules/user/routes/user.routes';
+import bookingRouter from './src/modules/booking/routes/booking.routes';
+import cleanerRouter from './src/modules/cleaner/routes/cleaner.routes';
+
+
+
+
+
+
+const app = express();
+
+connectDB();
+
+
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+// app.use(limiter);
+
+
+app.get('/', (req, res) => {
+    res.send('Hello, You are welcome to the world of Darimaids!');
+});
+
+app.use('/api/v1/user', userRouter);
+app.use('/api/v1/booking', bookingRouter);
+app.use('/api/v1/cleaner', cleanerRouter);
+
+app.use((req, res)=>{
+  res.status(404).json({message: "Endpoint not found. please, check the url and try again."})
+});
+
+app.use(errorMiddleware);
+
+
+
+export default app;
+
