@@ -12,8 +12,8 @@ router.post('/createBookingCheckout', createBookingCheckout);
 router.post('/createBooking', createBooking);
 router.get('/getBookings', limiter, getBookings);
 router.get('/getBooking', limiter, getBooking);
-router.patch('/update/:bookId', limiter, updateBooking);
-router.delete('/delete/:bookId', limiter, deleteBooking);
+router.patch('/update/:bookingId', limiter, updateBooking);
+router.delete('/delete', limiter, deleteBooking);
 router.get('/getAllpendingBookings', limiter, getPendingBookings);
 router.get('/getPendingBooking', limiter, getPendingBooking);
 

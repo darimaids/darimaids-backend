@@ -103,13 +103,9 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
 
 export const getBookings = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    const { email } = req.body;
 
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
-
-    const user = await User.findById(userId);
+    const user = await User.findOne({ email });
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -131,22 +127,17 @@ export const getBookings = async (req: Request, res: Response, next: NextFunctio
 
 export const getBooking = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
-
-    const bookingId = req.query.id;
+    
+    const { bookingId } = req.query;
     const booking = await Booking.findById(bookingId);
 
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const user = await User.findById(booking.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
 
     if (booking.userId.toString() !== user._id.toString()) {
@@ -168,13 +159,9 @@ export const getBooking = async (req: Request, res: Response, next: NextFunction
 
 export const getPendingBookings = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    const { email } = req.body;
 
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
-
-    const user = await User.findById(userId);
+    const user = await User.findOne({ email });
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -196,22 +183,27 @@ export const getPendingBookings = async (req: Request, res: Response, next: Next
 
 export const getPendingBooking = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    // const userId = req.user?.id;
 
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
+    // if (!userId) {
+    //   return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
+    // }
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
+    // const user = await User.findById(userId);
+    // if (!user) {
+    //   return res.status(404).json({ success: false, message: "User not found" });
+    // }
 
-    const bookingId = req.query.id;
+    const { bookingId }= req.query;
     const booking = await InitializedBooking.findById(bookingId);
 
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+     const user = await User.findById(booking.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
 
     if (booking.userId.toString() !== user._id.toString()) {
@@ -231,22 +223,27 @@ export const getPendingBooking = async (req: Request, res: Response, next: NextF
 
 export const updateBooking = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    // const userId = req.user?.id;
 
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
+    // if (!userId) {
+    //   return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
+    // }
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
+    // const user = await User.findById(userId);
+    // if (!user) {
+    //   return res.status(404).json({ success: false, message: "User not found" });
+    // }
 
-    const bookingId = req.params.id;
+    const { bookingId } = req.params;
     const booking = await InitializedBooking.findById(bookingId);
 
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const user = await User.findById(booking.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
 
     if (booking.userId.toString() !== user._id.toString()) {
@@ -266,22 +263,27 @@ export const updateBooking = async (req: Request, res: Response, next: NextFunct
 
 export const deleteBooking = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    // const userId = req.user?.id;
 
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
+    // if (!userId) {
+    //   return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
+    // }
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
+    // const user = await User.findById(userId);
+    // if (!user) {
+    //   return res.status(404).json({ success: false, message: "User not found" });
+    // }
 
-    const bookingId = req.params.id;
+    const { bookingId } = req.query;
     const booking = await InitializedBooking.findById(bookingId);
 
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const user = await User.findById(booking.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
 
     if (booking.userId.toString() !== user._id.toString()) {
@@ -299,115 +301,53 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 
 
 
-// Raw body middleware setup (important for Stripe)
-// export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
-//   const sig = req.headers["stripe-signature"];
-//   let event: Stripe.Event;
-//   console.log(event as any) 
-
-//   try {
-//     const rawBody = (req as any).body instanceof Buffer ? (req as any).body : (req as any).rawBody;
-//     if (!rawBody) {
-//       throw new Error("No raw body found — check your middleware order.");
-//     }
-//     // ⚠️ Verify event came from Stripe
-//     event = stripe.webhooks.constructEvent(
-//       rawBody,
-//       sig as string,
-//       process.env.STRIPE_WEBHOOK_SECRET as string
-//     );
-//   } catch (err: any) {
-//     console.error("⚠️ Webhook signature verification failed:", err.message);
-//     return res.status(400).send(`Webhook Error: ${err.message}`);
-//   }
-
-//   try {
-//     if (event.type === "checkout.session.completed") {
-//       const session = event.data.object as Stripe.Checkout.Session;
-
-//       // Retrieve your metadata (reference or booking ID)
-//       const reference = session.metadata?.reference;
-//       if (!reference) {
-//         return res.status(400).json({ message: "Missing booking reference" });
-//       }
-
-//       const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-//       if (!transaction) {
-//         return res.status(404).json({ message: "Booking not found" });
-//       }
-
-//       // Prevent double creation
-//       const existingTransaction = await Booking.findOne({ bookingReference: reference });
-//       if (existingTransaction) {
-//         return res.status(200).json({ message: "Transaction already processed" });
-//       }
-
-//       // Move from InitializedBooking → Booking
-//       const txnObject = transaction.toObject ? transaction.toObject() : transaction;
-//       const { _id, __v, ...rest } = txnObject;
-
-//       const updateTransaction = await Booking.create({
-//         ...rest,
-//         status: "payment confirmed",
-//         paymentIntentId: session.payment_intent,
-//         paymentMethod: session.payment_method_types?.[0] || "unknown",
-//       });
-
-//       console.log("✅ Booking payment confirmed:", reference, event);
-
-//       return res.status(200).json({
-//         success: true,
-//         message: "Transaction successful",
-//         data: updateTransaction,
-//       });
-//     }
-
-//     return res.status(200).json({ message: `Unhandled event type ${event.type}` });
-//   } catch (error) {
-//     next(error);
-//   }
-// };
-
-
 
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
-  console.log("sig:", sig)
-
   if (!sig) {
     return res.status(400).send("Missing Stripe signature header");
   }
 
-  console.log("Raw body type:", typeof req.body);
-  console.log("Is buffer:", Buffer.isBuffer(req.body));
-  console.log("Raw body length:", req.body.length);
-
-
   try {
+    // ✅ Verify using raw body (ensure express.raw() is applied in the route)
     const event = await stripe.webhooks.constructEventAsync(
       req.body,
-      sig as string,
+      sig,
       process.env.STRIPE_WEBHOOK_SECRET!
     );
-    // const event = await stripe.webhooks.constructEventAsync(
-    //   req.body,
-    //   sig as string,
-    //   process.env.STRIPE_WEBHOOK_SECRET as string
-    // );
 
     console.log(`✅ Webhook received: ${event.type}`);
 
+    let transaction: any = null;
+
     switch (event.type) {
-      case "charge.succeeded": {
+      // -----------------------------
+      // 🔹 1. Charge Created / Updated
+      // -----------------------------
+      case "charge.succeeded":
+      case "charge.updated": {
         const charge = event.data.object as Stripe.Charge;
         const reference = charge.metadata?.reference;
-        if (!reference) break;
+        if (!reference) {
+          console.log("⚠️ No reference in charge metadata");
+          break;
+        }
 
-        const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-        if (!transaction) break;
+        transaction = await InitializedBooking.findOne({
+          bookingReference: reference,
+        });
+        if (!transaction) {
+          console.log("⚠️ No InitializedBooking found for:", reference);
+          break;
+        }
 
-        const existingTransaction = await Booking.findOne({ bookingReference: reference });
-        if (existingTransaction) break;
+        const existingBooking = await Booking.findOne({
+          bookingReference: reference,
+        });
+        if (existingBooking) {
+          console.log("ℹ️ Booking already processed:", reference);
+          break;
+        }
 
         const txnObject = transaction.toObject ? transaction.toObject() : transaction;
         const { _id, __v, ...rest } = txnObject;
@@ -420,38 +360,122 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
           paymentMethod: charge.payment_method_details?.type || "unknown",
         });
 
-        console.log("✅ Booking payment confirmed for:", reference);
+        console.log(`✅ Charge recorded for booking: ${reference}`);
         break;
       }
 
+      // -----------------------------
+      // 🔹 2. Payment Intent Created
+      // -----------------------------
+      case "payment_intent.created": {
+        const intent = event.data.object as Stripe.PaymentIntent;
+        console.log(`ℹ️ PaymentIntent created: ${intent.id}`);
+        break;
+      }
+
+      // -----------------------------
+      // 🔹 3. Payment Intent Succeeded
+      // -----------------------------
+      case "payment_intent.succeeded": {
+        const intent = event.data.object as Stripe.PaymentIntent;
+        const reference = intent.metadata?.reference;
+        if (!reference) {
+          console.log("⚠️ No reference in PaymentIntent metadata");
+          break;
+        }
+
+        transaction = await InitializedBooking.findOne({
+          bookingReference: reference,
+        });
+        if (!transaction) {
+          console.log("⚠️ No InitializedBooking found for:", reference);
+          break;
+        }
+
+        const existingBooking = await Booking.findOne({
+          bookingReference: reference,
+        });
+        if (existingBooking) {
+          console.log("ℹ️ Booking already processed:", reference);
+          break;
+        }
+
+        const txnObject = transaction.toObject ? transaction.toObject() : transaction;
+        const { _id, __v, ...rest } = txnObject;
+
+        await Booking.create({
+          ...rest,
+          status: "payment confirmed",
+          stripePaymentIntentId: intent.id,
+          amountPaid: intent.amount_received / 100,
+          paymentMethod: intent.payment_method_types[0] || "unknown",
+        });
+
+        console.log(`✅ PaymentIntent succeeded for booking: ${reference}`);
+        break;
+      }
+
+      // -----------------------------
+      // 🔹 4. Checkout Session Completed
+      // -----------------------------
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const reference = session.metadata?.reference;
-        if (!reference) break;
+        if (!reference) {
+          console.log("⚠️ No reference in Checkout Session metadata");
+          break;
+        }
 
-        const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-        if (!transaction) break;
+        transaction = await InitializedBooking.findOne({
+          bookingReference: reference,
+        });
+        if (!transaction) {
+          console.log("⚠️ No InitializedBooking found for:", reference);
+          break;
+        }
+
+        const existingBooking = await Booking.findOne({
+          bookingReference: reference,
+        });
+        if (existingBooking) {
+          console.log("ℹ️ Booking already processed:", reference);
+          break;
+        }
+
+        const txnObject = transaction.toObject ? transaction.toObject() : transaction;
+        const { _id, __v, ...rest } = txnObject;
 
         await Booking.create({
-          ...transaction.toObject(),
+          ...rest,
           status: "payment confirmed",
           stripeSessionId: session.id,
+          amountPaid: session.amount_total ? session.amount_total / 100 : undefined,
+          paymentMethod: "checkout",
         });
 
-        console.log("✅ Checkout completed for:", reference);
+        console.log(`✅ Checkout completed for booking: ${reference}`);
         break;
       }
 
+      // -----------------------------
+      // 🔹 Default — Log Unhandled Event
+      // -----------------------------
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+        console.log(`⚠️ Unhandled event type: ${event.type}`);
+    }
+
+    // ✅ Clean up initialized booking if processed
+    if (transaction && transaction._id) {
+      await InitializedBooking.findByIdAndDelete(transaction._id);
     }
 
     res.status(200).json({ received: true });
   } catch (err: any) {
-    console.error("⚠️ Webhook signature verification failed:", err.message);
-    res.status(400).send(`Webhook Error: ${err.message}`);
+    console.error("⚠️ Webhook verification failed:", err.message);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 };
+
 
 
 
