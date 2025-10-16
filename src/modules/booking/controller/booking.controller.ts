@@ -299,15 +299,88 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 
 
 // Raw body middleware setup (important for Stripe)
+// export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
+//   const sig = req.headers["stripe-signature"];
+//   let event: Stripe.Event;
+//   console.log(event as any) 
+
+//   try {
+//     const rawBody = (req as any).body instanceof Buffer ? (req as any).body : (req as any).rawBody;
+//     if (!rawBody) {
+//       throw new Error("No raw body found — check your middleware order.");
+//     }
+//     // ⚠️ Verify event came from Stripe
+//     event = stripe.webhooks.constructEvent(
+//       rawBody,
+//       sig as string,
+//       process.env.STRIPE_WEBHOOK_SECRET as string
+//     );
+//   } catch (err: any) {
+//     console.error("⚠️ Webhook signature verification failed:", err.message);
+//     return res.status(400).send(`Webhook Error: ${err.message}`);
+//   }
+
+//   try {
+//     if (event.type === "checkout.session.completed") {
+//       const session = event.data.object as Stripe.Checkout.Session;
+
+//       // Retrieve your metadata (reference or booking ID)
+//       const reference = session.metadata?.reference;
+//       if (!reference) {
+//         return res.status(400).json({ message: "Missing booking reference" });
+//       }
+
+//       const transaction = await InitializedBooking.findOne({ bookingReference: reference });
+//       if (!transaction) {
+//         return res.status(404).json({ message: "Booking not found" });
+//       }
+
+//       // Prevent double creation
+//       const existingTransaction = await Booking.findOne({ bookingReference: reference });
+//       if (existingTransaction) {
+//         return res.status(200).json({ message: "Transaction already processed" });
+//       }
+
+//       // Move from InitializedBooking → Booking
+//       const txnObject = transaction.toObject ? transaction.toObject() : transaction;
+//       const { _id, __v, ...rest } = txnObject;
+
+//       const updateTransaction = await Booking.create({
+//         ...rest,
+//         status: "payment confirmed",
+//         paymentIntentId: session.payment_intent,
+//         paymentMethod: session.payment_method_types?.[0] || "unknown",
+//       });
+
+//       console.log("✅ Booking payment confirmed:", reference, event);
+
+//       return res.status(200).json({
+//         success: true,
+//         message: "Transaction successful",
+//         data: updateTransaction,
+//       });
+//     }
+
+//     return res.status(200).json({ message: `Unhandled event type ${event.type}` });
+//   } catch (error) {
+//     next(error);
+//   }
+// };
+
+
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
-  let event
-  console.log(event) 
+  let event: Stripe.Event;
 
   try {
-    // ⚠️ Verify event came from Stripe
+    // 👇 Stripe must use the raw body for verification
+    const rawBody = (req as any).body instanceof Buffer ? (req as any).body : (req as any).rawBody;
+    if (!rawBody) {
+      throw new Error("No webhook payload provided — check middleware order.");
+    }
+
     event = stripe.webhooks.constructEvent(
-      (req as any).rawBody, // raw body, not parsed JSON
+      rawBody,
       sig as string,
       process.env.STRIPE_WEBHOOK_SECRET as string
     );
@@ -317,49 +390,71 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
+    switch (event.type) {
+      case "charge.succeeded": {
+        const charge = event.data.object as Stripe.Charge;
+        // You can store reference in charge.metadata.reference when creating checkout session
+        const reference = charge.metadata?.reference;
+        if (!reference) {
+          console.log("⚠️ Missing booking reference in metadata");
+          break;
+        }
 
-      // Retrieve your metadata (reference or booking ID)
-      const reference = session.metadata?.reference;
-      if (!reference) {
-        return res.status(400).json({ message: "Missing booking reference" });
+        // Find the corresponding initialized booking
+        const transaction = await InitializedBooking.findOne({ bookingReference: reference });
+        if (!transaction) {
+          console.log("⚠️ Booking not found for reference:", reference);
+          break;
+        }
+
+        // Prevent duplicate processing
+        const existingTransaction = await Booking.findOne({ bookingReference: reference });
+        if (existingTransaction) {
+          console.log("ℹ️ Booking already processed:", reference);
+          break;
+        }
+
+        const txnObject = transaction.toObject ? transaction.toObject() : transaction;
+        const { _id, __v, ...rest } = txnObject;
+
+        const updateTransaction = await Booking.create({
+          ...rest,
+          status: "payment confirmed",
+          stripeChargeId: charge.id,
+          amountPaid: charge.amount / 100,
+          paymentMethod: charge.payment_method_details?.type || "unknown",
+        });
+
+        console.log("✅ Booking payment confirmed for:", reference);
+        break;
       }
 
-      const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-      if (!transaction) {
-        return res.status(404).json({ message: "Booking not found" });
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const reference = session.metadata?.reference;
+
+        if (!reference) break;
+
+        const transaction = await InitializedBooking.findOne({ bookingReference: reference });
+        if (!transaction) break;
+
+        await Booking.create({
+          ...transaction.toObject(),
+          status: "payment confirmed",
+          stripeSessionId: session.id,
+        });
+
+        console.log("✅ Checkout completed for:", reference);
+        break;
       }
 
-      // Prevent double creation
-      const existingTransaction = await Booking.findOne({ bookingReference: reference });
-      if (existingTransaction) {
-        return res.status(200).json({ message: "Transaction already processed" });
-      }
-
-      // Move from InitializedBooking → Booking
-      const txnObject = transaction.toObject ? transaction.toObject() : transaction;
-      const { _id, __v, ...rest } = txnObject;
-
-      const updateTransaction = await Booking.create({
-        ...rest,
-        status: "payment confirmed",
-        paymentIntentId: session.payment_intent,
-        paymentMethod: session.payment_method_types?.[0] || "unknown",
-      });
-
-      console.log("✅ Booking payment confirmed:", reference, event);
-
-      return res.status(200).json({
-        success: true,
-        message: "Transaction successful",
-        data: updateTransaction,
-      });
+      default:
+        console.log(`Unhandled event type: ${event.type}`);
     }
 
-    return res.status(200).json({ message: `Unhandled event type ${event.type}` });
+    res.json({ received: true });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
