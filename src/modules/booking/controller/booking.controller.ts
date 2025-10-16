@@ -372,11 +372,9 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
   const sig = req.headers["stripe-signature"];
   let event;
 
-  console.log(req.body as any)
-
   try {
 
-    event = stripe.webhooks.constructEvent(
+    event =  await stripe.webhooks.constructEventAsync(
       req.body as any,
       sig as string,
       process.env.STRIPE_WEBHOOK_SECRET as string
