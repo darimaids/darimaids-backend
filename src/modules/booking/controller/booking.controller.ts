@@ -6,6 +6,7 @@ import axios from "axios";
 import Stripe from "stripe";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+const { Buffer } = require('node:buffer');
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const YOUR_DOMAIN = process.env.CLIENT_URL || "http://localhost:3000";
 
@@ -378,8 +379,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
   }
 
   try {
-
-    // ✅ Step 4: Verify event with raw buffer (NOT parsed JSON)
     const event = await stripe.webhooks.constructEventAsync(
       req.body,
       sig as string,
