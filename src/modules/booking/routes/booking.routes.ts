@@ -1,7 +1,8 @@
 import express from 'express';
 import bodyParser from 'body-parser';
+import { webhookPaymentSuccess } from '../controller/booking.controller';
 import { createBooking, getBookings, getBooking, updateBooking, deleteBooking, getPendingBooking,
-    getPendingBookings, webhookPaymentSuccess, createBookingCheckout
+    getPendingBookings, createBookingCheckout
  } from '../controller/booking.controller';
 import limiter from '../../../middlewares/rateLimit';
 import { isAuth } from '../../../middlewares/auth.middleware';
@@ -11,9 +12,10 @@ const router = express.Router();
 
 
 router.post('/webhook', express.raw({ type: "application/json" }), webhookPaymentSuccess );
+
+router.use(express.json());
+router.use(express.urlencoded({ extended: true }));
 router.post('/createBookingCheckout', createBookingCheckout);
-// router.use(isAuth);
-// router.use(userCheckRole(["customer"]));
 router.post('/createBooking', createBooking);
 router.get('/getBookings', limiter, getBookings);
 router.get('/getBooking', limiter, getBooking);

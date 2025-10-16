@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import bodyParser from 'body-parser';
 import errorMiddleware from './src/middlewares/error.middleware';
 import connectDB from './src/connection/database';
 import userRouter from './src/modules/user/routes/user.routes';
