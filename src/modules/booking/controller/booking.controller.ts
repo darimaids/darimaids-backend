@@ -301,7 +301,8 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 // Raw body middleware setup (important for Stripe)
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
-  let event: Stripe.Event; 
+  let event
+  console.log(event) 
 
   try {
     // ⚠️ Verify event came from Stripe
