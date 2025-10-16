@@ -10,7 +10,7 @@ import { userCheckRole } from '../../../middlewares/checkRole.middleware';
 const router = express.Router();
 
 
-router.post('/webhook', bodyParser.raw({ type: "application/json" }), webhookPaymentSuccess );
+router.post('/webhook', express.raw({ type: "application/json" }), webhookPaymentSuccess );
 router.post('/createBookingCheckout', createBookingCheckout);
 // router.use(isAuth);
 // router.use(userCheckRole(["customer"]));

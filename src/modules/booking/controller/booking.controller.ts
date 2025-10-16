@@ -371,13 +371,25 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
+  console.log("sig:", sig)
+
+  if (!sig) {
+    return res.status(400).send("Missing Stripe signature header");
+  }
 
   try {
+
+    // ✅ Step 4: Verify event with raw buffer (NOT parsed JSON)
     const event = await stripe.webhooks.constructEventAsync(
-      (req as any).body,
+      req.body,
       sig as string,
-      process.env.STRIPE_WEBHOOK_SECRET as string
+      process.env.STRIPE_WEBHOOK_SECRET!
     );
+    // const event = await stripe.webhooks.constructEventAsync(
+    //   req.body,
+    //   sig as string,
+    //   process.env.STRIPE_WEBHOOK_SECRET as string
+    // );
 
     console.log(`✅ Webhook received: ${event.type}`);
 

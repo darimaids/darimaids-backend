@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import bodyParser from 'body-parser';
 import errorMiddleware from './src/middlewares/error.middleware';
 import connectDB from './src/connection/database';
 import userRouter from './src/modules/user/routes/user.routes';
@@ -21,6 +22,7 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 // app.use(express.urlencoded({ extended: false }));
+app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 // app.use(limiter);
 
