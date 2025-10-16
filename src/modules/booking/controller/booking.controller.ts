@@ -378,6 +378,11 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
     return res.status(400).send("Missing Stripe signature header");
   }
 
+  console.log("Raw body type:", typeof req.body);
+  console.log("Is buffer:", Buffer.isBuffer(req.body));
+  console.log("Raw body length:", req.body.length);
+
+
   try {
     const event = await stripe.webhooks.constructEventAsync(
       req.body,

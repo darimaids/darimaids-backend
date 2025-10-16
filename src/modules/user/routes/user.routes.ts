@@ -8,9 +8,6 @@ import { isAuth } from '../../../middlewares/auth.middleware';
 
 const router = express.Router();
 
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-
 router.post('/register-customer', registerCustomer);
 router.post('/register-worker', imageUpload, imageKitUpload, registerWorker);
 router.post('/login', limiter, login);

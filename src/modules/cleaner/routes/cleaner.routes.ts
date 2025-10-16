@@ -7,10 +7,6 @@ import { userCheckRole } from '../../../middlewares/checkRole.middleware';
 
 const router = express.Router();
 
-
-router.use(express.json());
-router.use(express.urlencoded({ extended: true })); 
-
 router.use(isAuth);
 router.use(userCheckRole(['worker']));
 router.use(limiter);

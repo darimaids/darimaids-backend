@@ -6,24 +6,23 @@ import connectDB from './src/connection/database';
 import userRouter from './src/modules/user/routes/user.routes';
 import bookingRouter from './src/modules/booking/routes/booking.routes';
 import cleanerRouter from './src/modules/cleaner/routes/cleaner.routes';
-
-
+import { webhookPaymentSuccess } from './src/modules/booking/controller/booking.controller';
 
 
 
 
 const app = express();
 
+app.post('/api/v1/booking/webhook', express.raw({ type: 'application/json' }), webhookPaymentSuccess);
+
+
 connectDB();
 
 
 app.use(helmet());
 app.use(cors());
-// app.use(express.json());
-// app.use(express.urlencoded({ extended: false }));
-// app.use(express.urlencoded({ extended: true }));
-// app.use(limiter);
-
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (req, res) => {
     res.send('Hello, You are welcome to the world of Darimaids!');
