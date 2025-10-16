@@ -368,51 +368,35 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 // };
 
 
+
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
-  let event;
 
   try {
-
-    event =  await stripe.webhooks.constructEventAsync(
-      req.body as any,
+    const event = await stripe.webhooks.constructEventAsync(
+      (req as any).body,
       sig as string,
       process.env.STRIPE_WEBHOOK_SECRET as string
     );
-  } catch (err: any) {
-    console.error("⚠️ Webhook signature verification failed:", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
-  }
 
-  try {
+    console.log(`✅ Webhook received: ${event.type}`);
+
     switch (event.type) {
       case "charge.succeeded": {
         const charge = event.data.object as Stripe.Charge;
-        // You can store reference in charge.metadata.reference when creating checkout session
         const reference = charge.metadata?.reference;
-        if (!reference) {
-          console.log("⚠️ Missing booking reference in metadata");
-          break;
-        }
+        if (!reference) break;
 
-        // Find the corresponding initialized booking
         const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-        if (!transaction) {
-          console.log("⚠️ Booking not found for reference:", reference);
-          break;
-        }
+        if (!transaction) break;
 
-        // Prevent duplicate processing
         const existingTransaction = await Booking.findOne({ bookingReference: reference });
-        if (existingTransaction) {
-          console.log("ℹ️ Booking already processed:", reference);
-          break;
-        }
+        if (existingTransaction) break;
 
         const txnObject = transaction.toObject ? transaction.toObject() : transaction;
         const { _id, __v, ...rest } = txnObject;
 
-        const updateTransaction = await Booking.create({
+        await Booking.create({
           ...rest,
           status: "payment confirmed",
           stripeChargeId: charge.id,
@@ -427,7 +411,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const reference = session.metadata?.reference;
-
         if (!reference) break;
 
         const transaction = await InitializedBooking.findOne({ bookingReference: reference });
@@ -447,9 +430,10 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
         console.log(`Unhandled event type: ${event.type}`);
     }
 
-    res.json({ received: true });
-  } catch (error) {
-    return next(error);
+    res.status(200).json({ received: true });
+  } catch (err: any) {
+    console.error("⚠️ Webhook signature verification failed:", err.message);
+    res.status(400).send(`Webhook Error: ${err.message}`);
   }
 };
 
