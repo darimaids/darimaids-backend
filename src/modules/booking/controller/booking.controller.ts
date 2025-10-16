@@ -370,13 +370,12 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 
 export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
   const sig = req.headers["stripe-signature"];
-  let event: Stripe.Event;
+  let event: Stripe.Event
 
   try {
-    // 👇 Stripe must use the raw body for verification
     const rawBody = (req as any).body instanceof Buffer ? (req as any).body : (req as any).rawBody;
     if (!rawBody) {
-      throw new Error("No webhook payload provided — check middleware order.");
+      throw new Error("No raw body found — check your middleware order.");
     }
 
     event = stripe.webhooks.constructEvent(
