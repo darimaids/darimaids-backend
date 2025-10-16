@@ -380,7 +380,7 @@ export const createBookingCheckout = async (req: Request, res: Response, next: N
           price_data: {
             currency: "ngn",
             product_data: {
-              name: `Booking #${reference}`,
+              name: `Booking ID =${reference}`,
             },
             unit_amount: amount * 100,
           },
