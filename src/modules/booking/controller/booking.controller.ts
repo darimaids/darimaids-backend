@@ -3,22 +3,33 @@ import { User } from "../../user/model/user.model";
 import Booking  from "../model/booking.model";
 import InitializedBooking from "../model/initializedBooking.model";
 import axios from "axios";
+import Stripe from "stripe";
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
+const YOUR_DOMAIN = process.env.CLIENT_URL || "http://localhost:3000";
+
 
 
 export const createBooking = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
-
-    const { services, cleaners, date, time, duration, addon, specialInstructions, frequency, address, charge } = req.body;
+    const {
+      fullName,
+      email,
+      phoneNumber,
+      province,
+      zipCode,
+      services,
+      cleaners,
+      date,
+      time,
+      duration,
+      addon,
+      specialInstructions,
+      frequency,
+      address,
+      charge,
+    } = req.body;
 
     if (!services || !date || !time || !address || !charge) {
       return res.status(400).json({
@@ -27,7 +38,40 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       });
     }
 
-    const bookingReference = `booked-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    if (!fullName || !email || !address || !phoneNumber || !province || !zipCode) {
+      return res.status(400).json({
+        message: "Please fill in all required fields (fullName, email, address, phoneNumber, province, zipCode).",
+      });
+    }
+
+    if (!email.includes("@")) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+
+    // 🔹 Check if user already exists
+    let user = await User.findOne({ email });
+
+    // 🔹 If not, create new user automatically
+    if (!user) {
+      const password = crypto.randomBytes(4).toString("hex");
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      user = await User.create({
+        fullName,
+        email,
+        password: hashedPassword,
+        address,
+        phoneNumber,
+        province,
+        zipCode,
+        role: "customer",
+      });
+    }
+    user.password = undefined as unknown as string;
+    user.workExperience = undefined as unknown as any;
+
+    const bookingReference = `darimaid-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
     const booking = await InitializedBooking.create({
       userId: user._id,
@@ -45,37 +89,13 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       status: "initialized",
     });
 
-    const paystackUrl = "https://api.paystack.co/transaction/initialize";
-
-    const paystackResponse = await axios.post(
-        paystackUrl,
-        {
-            email: user.email,
-            amount: booking.charge * 100,
-            currency: "NGN",
-            reference: booking.bookingReference
-            // callback_url: `${process.env.FRONTEND_URL}/payment-success`,
-        },
-        {
-            headers: {
-                Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEYT}`,
-                "Content-Type": "application/json",
-            },
-        }
-    );
-    
-    if (paystackResponse.status === 200) {
-      return res.status(201).json({
-        success: true,
-        message: "Payment initialized successfully",
-        authorizationUrl: paystackResponse.data.data.authorization_url,
-        payment: booking
-      });  
-    }else {
-      return res.status(400).json({ success: false, message: "Payment initialization failed", error: paystackResponse.data.message });
-    }      
+    return res.status(201).json({
+      success: true,
+      message: "Booking created successfully.",
+      data: { user, booking },
+    });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };
 
@@ -277,102 +297,106 @@ export const deleteBooking = async (req: Request, res: Response, next: NextFunct
 };
 
 
-export const paymentForBooking = async (req: Request, res: Response, next: NextFunction) => {
+
+// Raw body middleware setup (important for Stripe)
+export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
+  const sig = req.headers["stripe-signature"];
+  let event: Stripe.Event; 
+
   try {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized: Missing user ID" });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
-    }
-
-    const bookingId = req.params.id;
-    const booking = await InitializedBooking.findById(bookingId);
-
-    if (!booking) {
-      return res.status(404).json({ success: false, message: "Booking not found" });
-    }
-
-    if (booking.userId.toString() !== user._id.toString()) {
-      return res.status(403).json({ success: false, message: "Forbidden: You can only pay for your own bookings." });
-    }
-
-    const paystackUrl = "https://api.paystack.co/transaction/initialize";
-
-    const paystackResponse = await axios.post(
-        paystackUrl,
-        {
-            email: user.email,
-            amount: booking.charge * 100,
-            currency: "NGN",
-            reference: booking.bookingReference
-            // callback_url: `${process.env.FRONTEND_URL}/payment-success`,
-        },
-        {
-            headers: {
-                Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEYT}`,
-                "Content-Type": "application/json",
-            },
-        }
+    // ⚠️ Verify event came from Stripe
+    event = stripe.webhooks.constructEvent(
+      (req as any).rawBody, // raw body, not parsed JSON
+      sig as string,
+      process.env.STRIPE_WEBHOOK_SECRET as string
     );
-    
-    if (paystackResponse.status === 200) {
-      return res.status(201).json({
+  } catch (err: any) {
+    console.error("⚠️ Webhook signature verification failed:", err.message);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  try {
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+
+      // Retrieve your metadata (reference or booking ID)
+      const reference = session.metadata?.reference;
+      if (!reference) {
+        return res.status(400).json({ message: "Missing booking reference" });
+      }
+
+      const transaction = await InitializedBooking.findOne({ bookingReference: reference });
+      if (!transaction) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+
+      // Prevent double creation
+      const existingTransaction = await Booking.findOne({ bookingReference: reference });
+      if (existingTransaction) {
+        return res.status(200).json({ message: "Transaction already processed" });
+      }
+
+      // Move from InitializedBooking → Booking
+      const txnObject = transaction.toObject ? transaction.toObject() : transaction;
+      const { _id, __v, ...rest } = txnObject;
+
+      const updateTransaction = await Booking.create({
+        ...rest,
+        status: "payment confirmed",
+        paymentIntentId: session.payment_intent,
+        paymentMethod: session.payment_method_types?.[0] || "unknown",
+      });
+
+      console.log("✅ Booking payment confirmed:", reference, event);
+
+      return res.status(200).json({
         success: true,
-        message: "Payment initialized successfully",
-        authorizationUrl: paystackResponse.data.data.authorization_url,
-        payment: booking
-      });  
-    }else {
-      return res.status(400).json({ success: false, message: "Payment initialization failed", error: paystackResponse.data.message });
-    }      
-    } catch (error) {
+        message: "Transaction successful",
+        data: updateTransaction,
+      });
+    }
+
+    return res.status(200).json({ message: `Unhandled event type ${event.type}` });
+  } catch (error) {
     next(error);
   }
 };
 
-export const webhookPaymentSuccess = async (req: Request, res: Response, next: NextFunction) => {
+
+
+
+export const createBookingCheckout = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { event, data } = req.body;
+    const { bookingId } = req.query;
 
-    if (event !== "charge.success") {
-      return res.status(200).json({ message: "Unhandled event" });
-    }
+    const booking = await InitializedBooking.findById(bookingId);
+    const amount = booking?.charge as number;
+    const reference = booking?.bookingReference;
 
-    const { reference } = data;
-
-    const transaction = await InitializedBooking.findOne({ bookingReference: reference });
-    if (!transaction) {
-      return res.status(200).json({
-        success: false,
-        message: "Booking not found",
-      });
-    }
-
-      const existingTransaction = await Booking.findOne({ bookingReference: reference });
-      if (existingTransaction) {
-        return res.status(200).json({
-          success: true,
-          message: "Transaction already processed",
-        });
-      }
-
-    const txnObject = (transaction as any).toObject ? (transaction as any).toObject() : (transaction as any);
-    const { _id, __v, ...rest } = txnObject;
-    const updateTransaction = await Booking.create({
-      ...rest,
-      status: "payment confirmed",
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "ngn",
+            product_data: {
+              name: `Booking #${reference}`,
+            },
+            unit_amount: amount * 100,
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "payment",
+      success_url: `${YOUR_DOMAIN}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${YOUR_DOMAIN}/cancel`,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Transaction successful",
-      data: updateTransaction,
-    })
+      message: "Checkout session created successfully",
+      url: session.url,
+    });
   } catch (error) {
     return next(error);
   }

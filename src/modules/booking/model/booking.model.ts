@@ -51,6 +51,12 @@ const cleaningServiceSchema = new mongoose.Schema({
     },
     status: {
         type: String,
+    },
+    paymentIntentId: {
+        type: String,
+    },
+    paymentMethod: {
+        type: String,
     }
 },
 {

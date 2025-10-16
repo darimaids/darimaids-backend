@@ -14,7 +14,7 @@ router.post('/login', limiter, login);
 router.get('/view-profile', isAuth, userViewProfile);
 router.put('/update-profile', isAuth, userUpdateProfile);
 router.put('/update-password', isAuth, userUpdatePassword);
-router.post('/upload-image', isAuth, imageUpload, imageKitUpload, userUploadImage);
+router.put('/upload-image', isAuth, imageUpload, imageKitUpload, userUploadImage);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 

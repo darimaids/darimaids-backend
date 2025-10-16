@@ -145,44 +145,89 @@ export const userViewProfile = async (req: Request, res: Response, next: NextFun
 
 
 export const userUpdateProfile = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { id } = req.user;
-      const user = await User.findById(id);
-      if (!user) {
-        return res.status(404).json({ message: 'User not found' });
-      }
-      const { firstName, lastName, address, phoneNumber, province, workExperience, gender, dateOfBirth } = req.body;
-      const workerExperience = workExperience
-      ? {
-          yearOfExperience: workExperience.yearOfExperience || null,
-          preferredService: workExperience.preferredService || null,
-          preferredWorkArea: workExperience.preferredWorkArea || null,
-          availability: workExperience.availability || null,
-          shortBio: workExperience.shortBio || null,
-        }
-      : {};
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized: User ID is missing" });
+    }
 
-      const image = (req as any).uploadedImages?.[0]?.url || null;
-      const updatedProfile = await User.findByIdAndUpdate(user._id, 
-        { 
-          fullName: `${firstName} ${lastName}`, 
-          address, 
-          phoneNumber, 
-          province, 
-          workExperience: workerExperience,
-          gender,
-          dateOfBirth
-        }, 
-        { new: true });
-      user.password = undefined as unknown as string;
-      if (user.role === 'customer') {
-          user.workExperience = undefined as unknown as any;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const {
+      firstName,
+      lastName,
+      address,
+      phoneNumber,
+      province,
+      workExperience,
+      gender,
+      dateOfBirth
+    } = req.body;
+
+    // ✅ Validate required fields
+    const requiredFields = { firstName, lastName, address, phoneNumber };
+    const missingFields = Object.entries(requiredFields)
+      .filter(([_, value]) => !value)
+      .map(([key]) => key);
+
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        message: `Missing required fields: ${missingFields.join(", ")}`
+      });
+    }
+
+    // ✅ Parse workExperience safely
+    let parsedExperience = workExperience;
+    if (typeof parsedExperience === "string") {
+      try {
+        parsedExperience = JSON.parse(parsedExperience);
+      } catch (err) {
+        return res.status(400).json({ message: "Invalid workExperience format, must be JSON" });
       }
-      return res.status(200).json({ success: true, message: 'User profile updated successfully', data: updatedProfile });
-      }catch (error) {
-        return next(error);
-      }
-}
+    }
+
+    // ✅ Handle uploaded image if available
+    const uploadedImage = (req as any).uploadedImages?.[0]?.url || null;
+
+    // ✅ Prepare update data
+    const updateData: any = {
+      fullName: `${firstName} ${lastName}`,
+      address,
+      phoneNumber,
+      province,
+      workExperience: parsedExperience,
+      gender,
+      dateOfBirth,
+    };
+
+    if (uploadedImage) {
+      updateData.profileImage = uploadedImage;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(user._id, updateData, { new: true }).select("-password");
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (updatedUser.role === "customer") {
+      updatedUser.workExperience = undefined as any;
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "User profile updated successfully",
+      data: updatedUser
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 
 export const userUploadImage = async (req: Request, res: Response, next: NextFunction) => {

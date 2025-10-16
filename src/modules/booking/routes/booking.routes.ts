@@ -1,6 +1,6 @@
 import express from 'express';
 import { createBooking, getBookings, getBooking, updateBooking, deleteBooking, getPendingBooking,
-    getPendingBookings, webhookPaymentSuccess
+    getPendingBookings, webhookPaymentSuccess, createBookingCheckout
  } from '../controller/booking.controller';
 import limiter from '../../../middlewares/rateLimit';
 import { isAuth } from '../../../middlewares/auth.middleware';
@@ -10,8 +10,9 @@ const router = express.Router();
 
 
 router.post('/webhook', webhookPaymentSuccess );
-router.use(isAuth);
-router.use(userCheckRole(["customer"]));
+router.post('/createBookingCheckout', createBookingCheckout);
+// router.use(isAuth);
+// router.use(userCheckRole(["customer"]));
 router.post('/createBooking', createBooking);
 router.get('/getBookings', limiter, getBookings);
 router.get('/getBooking', limiter, getBooking);
