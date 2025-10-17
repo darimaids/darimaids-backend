@@ -17,6 +17,10 @@ const cleanerSchema = new mongoose.Schema({
         enum: ['pending', 'accepted', 'completed', 'cancelled'],
         default: 'pending',
     },
+    isAccepted: {
+        type: Boolean,
+        default: false,
+    },
 
 },
 {

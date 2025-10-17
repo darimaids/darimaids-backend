@@ -71,6 +71,7 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
     }
     user.password = undefined as unknown as string;
     user.workExperience = undefined as unknown as any;
+    user.wallet = undefined as unknown as any;
 
     const bookingReference = `darimaid-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
@@ -87,7 +88,7 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       frequency: frequency || "one-time",
       address,
       charge,
-      status: "initialized",
+      status: "pending",
     });
 
     return res.status(201).json({
@@ -110,7 +111,7 @@ export const getBookings = async (req: Request, res: Response, next: NextFunctio
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    const bookings = await Booking.find({  }).sort({ createdAt: -1 });
+    const bookings = await Booking.find({userId: user._id}).sort({ createdAt: -1 });
     if(bookings.length === 0) {
       return res.status(404).json({ success: false, message: "No bookings found" });
     }
@@ -309,7 +310,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
   }
 
   try {
-    // ✅ Verify using raw body (ensure express.raw() is applied in the route)
     const event = await stripe.webhooks.constructEventAsync(
       req.body,
       sig,
@@ -321,9 +321,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
     let transaction: any = null;
 
     switch (event.type) {
-      // -----------------------------
-      // 🔹 1. Charge Created / Updated
-      // -----------------------------
       case "charge.succeeded":
       case "charge.updated": {
         const charge = event.data.object as Stripe.Charge;
@@ -354,7 +351,7 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
 
         await Booking.create({
           ...rest,
-          status: "payment confirmed",
+          status: "successful",
           stripeChargeId: charge.id,
           amountPaid: charge.amount / 100,
           paymentMethod: charge.payment_method_details?.type || "unknown",
@@ -364,18 +361,12 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
         break;
       }
 
-      // -----------------------------
-      // 🔹 2. Payment Intent Created
-      // -----------------------------
       case "payment_intent.created": {
         const intent = event.data.object as Stripe.PaymentIntent;
         console.log(`ℹ️ PaymentIntent created: ${intent.id}`);
         break;
       }
 
-      // -----------------------------
-      // 🔹 3. Payment Intent Succeeded
-      // -----------------------------
       case "payment_intent.succeeded": {
         const intent = event.data.object as Stripe.PaymentIntent;
         const reference = intent.metadata?.reference;
@@ -405,7 +396,7 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
 
         await Booking.create({
           ...rest,
-          status: "payment confirmed",
+          status: "successful",
           stripePaymentIntentId: intent.id,
           amountPaid: intent.amount_received / 100,
           paymentMethod: intent.payment_method_types[0] || "unknown",
@@ -415,9 +406,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
         break;
       }
 
-      // -----------------------------
-      // 🔹 4. Checkout Session Completed
-      // -----------------------------
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const reference = session.metadata?.reference;
@@ -447,7 +435,7 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
 
         await Booking.create({
           ...rest,
-          status: "payment confirmed",
+          status: "successful",
           stripeSessionId: session.id,
           amountPaid: session.amount_total ? session.amount_total / 100 : undefined,
           paymentMethod: "checkout",
@@ -457,14 +445,10 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
         break;
       }
 
-      // -----------------------------
-      // 🔹 Default — Log Unhandled Event
-      // -----------------------------
       default:
         console.log(`⚠️ Unhandled event type: ${event.type}`);
     }
 
-    // ✅ Clean up initialized booking if processed
     if (transaction && transaction._id) {
       await InitializedBooking.findByIdAndDelete(transaction._id);
     }
@@ -475,8 +459,6 @@ export const webhookPaymentSuccess = async (req: Request, res: Response, next: N
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 };
-
-
 
 
 

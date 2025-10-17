@@ -53,6 +53,15 @@ const CustomerSchema = new mongoose.Schema(
         message: "Please enter a valid address",
       }
     },
+    state: {
+      type: String,
+      validate: {
+        validator: function (v: string) {
+          return /^[a-zA-Z\s]{3,}$/.test(v);
+        },
+        message: "Please enter a valid state",
+      }
+    },
     province: {
       type: String,
       validate: {
@@ -70,6 +79,10 @@ const CustomerSchema = new mongoose.Schema(
         },
         message: "Please enter a valid zip code",
       }
+    },
+    wallet: {
+      type: Number,
+      default: 0,
     },
     gender: {
       type: String

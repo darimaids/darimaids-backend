@@ -61,6 +61,10 @@ const cleaningServiceSchema = new mongoose.Schema({
     },
     amountPaid: {
         type: Number
+    },
+    isAssigned: {
+        type: Boolean,
+        default: false
     }
 },
 {

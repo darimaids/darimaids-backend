@@ -1,5 +1,5 @@
 import express from 'express';
-import { cleanerGetAllAssignedBookings, cleanerAcceptBooking, cleanerGetBookingById,
+import { cleanerGetAllAssignedBookings, cleanerAcceptBooking, cleanerGetBookingById, completedCleaningService,
  } from '../controller/cleaner.controller';
 import limiter from '../../../middlewares/rateLimit';
 import { isAuth } from '../../../middlewares/auth.middleware';
@@ -13,5 +13,6 @@ router.use(limiter);
 router.get('/getAllAssignedBookings', cleanerGetAllAssignedBookings);
 router.patch('/acceptOrRejectBookings', cleanerAcceptBooking);
 router.get('/getBookingById', cleanerGetBookingById);
+router.patch('/completedCleaningService', completedCleaningService);
 
 export default router;
