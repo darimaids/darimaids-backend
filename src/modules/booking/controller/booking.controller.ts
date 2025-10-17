@@ -110,7 +110,7 @@ export const getBookings = async (req: Request, res: Response, next: NextFunctio
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    const bookings = await Booking.find({ userId: user._id }).sort({ createdAt: -1 });
+    const bookings = await Booking.find({  }).sort({ createdAt: -1 });
     if(bookings.length === 0) {
       return res.status(404).json({ success: false, message: "No bookings found" });
     }
@@ -485,10 +485,11 @@ export const createBookingCheckout = async (req: Request, res: Response, next: N
     const { bookingId } = req.query;
 
     const booking = await InitializedBooking.findById(bookingId);
-    const amount = booking?.charge as number;
-    const reference = booking?.bookingReference;
+    const amountRaw = booking?.charge;
+    const amount = typeof amountRaw === "number" ? amountRaw : Number(amountRaw) || 0;
+    const reference = (booking?.bookingReference ?? "").toString();
 
-    const session = await stripe.checkout.sessions.create({
+    const params: Stripe.Checkout.SessionCreateParams = {
       payment_method_types: ["card"],
       line_items: [
         {
@@ -497,7 +498,7 @@ export const createBookingCheckout = async (req: Request, res: Response, next: N
             product_data: {
               name: `Booking ID =${reference}`,
             },
-            unit_amount: amount * 100,
+            unit_amount: Math.round(amount * 100),
           },
           quantity: 1,
         },
@@ -505,7 +506,12 @@ export const createBookingCheckout = async (req: Request, res: Response, next: N
       mode: "payment",
       success_url: `${YOUR_DOMAIN}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${YOUR_DOMAIN}/cancel`,
-    });
+      metadata: {
+        reference,
+      },
+    };
+
+    const session = await stripe.checkout.sessions.create(params);
 
     return res.status(200).json({
       success: true,

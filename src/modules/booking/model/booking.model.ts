@@ -35,8 +35,6 @@ const cleaningServiceSchema = new mongoose.Schema({
     frequency: {
         type: String,
         required: true,
-        enum: ["One-time", "Weekly", "Fortnightly", "Monthly"],
-        default: "One-time",
     },
     specialInstructions: {
         type: String,
@@ -57,6 +55,12 @@ const cleaningServiceSchema = new mongoose.Schema({
     },
     paymentMethod: {
         type: String,
+    },
+    stripeSessionId: {
+        type: String,
+    },
+    amountPaid: {
+        type: Number
     }
 },
 {
