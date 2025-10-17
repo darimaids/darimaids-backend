@@ -1,12 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
-import { User } from "../../user/model/user.model";
+import User from "../../user/model/user.model";
 import Booking  from "../model/booking.model";
 import InitializedBooking from "../model/initializedBooking.model";
 import axios from "axios";
 import Stripe from "stripe";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-const { Buffer } = require('node:buffer');
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const YOUR_DOMAIN = process.env.CLIENT_URL || "http://localhost:3000";
 

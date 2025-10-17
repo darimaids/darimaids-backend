@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { User } from "../modules/user/model/user.model";
+import User from "../modules/user/model/user.model";
 export const userCheckRole = (allowedRoles: string[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { User } from '../model/user.model';
+import User from '../model/user.model';
 import Token  from '../model/token.model';
 import * as crypto from 'crypto';
 import bcrypt from 'bcryptjs';

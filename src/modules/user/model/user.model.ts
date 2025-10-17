@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const CustomerSchema = new mongoose.Schema(
+const UserSchema = new mongoose.Schema(
   {
     fullName: {
       type: String,
@@ -106,4 +106,4 @@ const CustomerSchema = new mongoose.Schema(
   timestamps: true,
 });
 
-export const User = mongoose.model("Customer", CustomerSchema);
+export default mongoose.model("User", UserSchema);

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { User } from '../../user/model/user.model';
+import User from '../../user/model/user.model';
 import Cleaner  from '../model/cleaner.model';
 import Booking from '../../booking/model/booking.model';
 
