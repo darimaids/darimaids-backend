@@ -96,6 +96,10 @@ const UserSchema = new mongoose.Schema(
     image: {
       type: String,
     },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
     role: {
       type: String,
       enum: ["admin", "customer", "worker"],

@@ -1,5 +1,5 @@
 import express from 'express';
-import { registerCustomer, registerWorker, login, userViewProfile, userUpdateProfile,
+import { registerCustomer, registerWorker, login, userViewProfile, userUpdateProfile, emailVerification,
  userUpdatePassword, userUploadImage, forgotPassword, resetPassword,
  } from '../controller/user.controller';
 const { imageUpload, imageKitUpload} = require('../../../utils/imagekit');
@@ -17,6 +17,7 @@ router.put('/update-password', isAuth, userUpdatePassword);
 router.put('/upload-image', isAuth, imageUpload, imageKitUpload, userUploadImage);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
+router.post('/email-verification', emailVerification);
 
 
 

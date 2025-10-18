@@ -11,11 +11,10 @@ const tokenSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    createdAt: {
+    expiresAt: {
         type: Date,
-        default: Date.now,
-        expires: 3600 // 1 hour
-    }
+    },
+   
 });
 
 
