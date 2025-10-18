@@ -466,6 +466,12 @@ export const createBookingCheckout = async (req: Request, res: Response, next: N
     const { bookingId } = req.query;
 
     const booking = await InitializedBooking.findById(bookingId);
+    if(!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found",
+      })
+    }
     const amountRaw = booking?.charge;
     const amount = typeof amountRaw === "number" ? amountRaw : Number(amountRaw) || 0;
     const reference = (booking?.bookingReference ?? "").toString();
