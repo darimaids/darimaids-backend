@@ -14,13 +14,12 @@ import adminRouter from './src/modules/admin/router/admin.routes';
 
 const app = express();
 
+app.post('/api/v1/booking/webhook', express.raw({ type: 'application/json' }), webhookPaymentSuccess);
+
 connectDB();
 
 app.use(helmet());
 app.use(cors());
-app.post('/api/v1/booking/webhook', express.raw({ type: 'application/json' }), webhookPaymentSuccess);
-
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
