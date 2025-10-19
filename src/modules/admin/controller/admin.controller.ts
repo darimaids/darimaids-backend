@@ -2,8 +2,13 @@ import type { Request, Response, NextFunction } from "express";
 import User from "../../user/model/user.model";
 import Booking  from "../../booking/model/booking.model";
 import InitializedBooking from "../../booking/model/initializedBooking.model";
+import Bank from "../../cleaner/model/bank.model";
 import Cleaner  from '../../cleaner/model/cleaner.model';
 import { startOfWeek, endOfWeek, subWeeks, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
+import { sendWorkerRegisteredEmail } from "../../../utils/emailService.utils"
+import Token from "../../user/model/token.model";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
 
 
@@ -425,7 +430,9 @@ export const jobCleaningServiceGraphs = async ( req: Request, res: Response, nex
 
 export const adminGetAllRecentBookings = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const bookings = await Booking.find({ isAssigned: false }).sort({ createdAt: -1 });
+    const bookings = await Booking.find({ isAssigned: false })
+    .sort({ createdAt: -1 })
+    .populate("userId", "fullName email phoneNumber address");
     if (bookings.length === 0) {
       return res.status(404).json({
         success: false,
@@ -585,3 +592,145 @@ export const adminGetBookingById = async (req: Request, res: Response, next: Nex
   }
 }
 
+
+
+export const adminRegisterWorker = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const {
+      firstName,
+      lastName,
+      email,
+      address,
+      phoneNumber,
+      workExperience,
+      gender,
+      dateOfBirth,
+      role
+    } = req.body;
+
+    if (!firstName || !lastName || !email || !address || !phoneNumber) {
+      return res.status(400).json({
+        message:
+          "Please fill in all required fields: firstName, lastName, email, password, address, and phoneNumber.",
+      });
+    }
+
+    const password = crypto.randomBytes(3).toString("hex");
+    // Math.floor(Math.random() * 1000000000) as string;
+
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser && !existingUser.isVerified) {
+      let existingToken = await Token.findOne({ userId: existingUser._id });
+
+      // If token expired or missing, generate new one
+      if (!existingToken) {
+        existingToken = await Token.create({
+          userId: existingUser._id,
+          token: Math.floor(Math.random() * 1000000),
+          expiresAt: Date.now() + 3600000, // 1 hour
+        });
+      }
+
+      await sendWorkerRegisteredEmail(existingUser, password);
+
+      return res.status(200).json({
+        success: true,
+        message:
+          "Your account is not verified. A new verification email has been sent to your email address.",
+      });
+    }
+
+    if (existingUser && existingUser.isVerified) {
+      return res.status(400).json({ success: false, message: "User already exists." });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    let workerExperience = workExperience;
+    if (typeof workerExperience === "string") {
+      try {
+        workerExperience = JSON.parse(workerExperience);
+      } catch (err) {
+        return res.status(400).json({ message: "Invalid workerExperience format." });
+      }
+    }
+
+    const image = (req as any).uploadedImages?.[0]?.url || null;
+
+    const newUser = await User.create({
+      fullName: `${firstName} ${lastName}`,
+      email,
+      password: hashedPassword,
+      address,
+      phoneNumber,
+      workExperience: workerExperience,
+      gender,
+      dateOfBirth,
+      image,
+      role: role || "worker",
+      isVerified: true,
+    });
+
+    const token = await Token.create({
+      userId: newUser._id,
+      token: Math.floor(Math.random() * 1000000),
+      expiresAt: Date.now() + 3600000, // 1 hour
+    });
+
+    await sendWorkerRegisteredEmail(newUser, password);
+
+    newUser.password = undefined as unknown as string;
+
+    return res.status(201).json({
+      success: true,
+      message: "Worker registered successfully. Please verify your email.",
+      data: newUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+export const adminGetAllBanks = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const banks = await Bank.find();
+    if(banks.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "No banks found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "All banks retrieved successfully",
+      data: banks,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+export const adminGetBankById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { bankId } = req.query;
+    const bank = await Bank.findById(bankId);
+    if (!bank) {
+      return res.status(404).json({
+        success: false,
+        message: "Bank not found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Bank retrieved successfully",
+      data: bank,
+    })
+  } catch (error) {
+    next(error);
+  }
+}

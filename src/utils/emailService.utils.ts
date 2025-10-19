@@ -1,5 +1,5 @@
 const { SendMailClient } = require("zeptomail");
-import { sendVerifyTokenEmailTemplate, sendResetPasswordEmailTemplate } from "../utils/emailTemplate";
+import { sendVerifyTokenEmailTemplate, sendResetPasswordEmailTemplate, sendWorkerRegisteredEmailTemplate } from "../utils/emailTemplate";
 const url = "api.zeptomail.com/";
 const token = process.env.ZEPTO_TOKEN;
 const client = new SendMailClient({ url, token });
@@ -60,4 +60,13 @@ export const sendForgotPasswordEmail = async (account: any, token: string) => {
         subject: "Forgot Your Password",
         htmlContent: sendResetPasswordEmailTemplate(account, token)
     });
+}
+
+
+export const sendWorkerRegisteredEmail = async ( account: any, password: string )=>{
+    return sendEmail({
+        to: account.email,
+        subject: "Your Darimaids Account Has Been Created",
+        htmlContent: sendWorkerRegisteredEmailTemplate(account, password)
+    })
 }

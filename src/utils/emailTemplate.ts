@@ -35,3 +35,49 @@ export const sendResetPasswordEmailTemplate = (account: any, token: string): str
   `;
   };
   
+
+
+export const sendWorkerRegisteredEmailTemplate = (account: any, password: string): string => {
+  // const firstName = fullName?.split(" ")[0] || "there";
+
+  return `
+  <div style="font-family: Arial, sans-serif; background-color: #f9fafb; padding: 20px;">
+    <div style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
+      
+      <div style="background: #2e86de; color: white; padding: 20px; text-align: center;">
+        <h2>Welcome to Reva!</h2>
+      </div>
+      
+      <div style="padding: 25px;">
+        <p>Hello <strong>${account.fullName}</strong>,</p>
+        <p>We’re excited to let you know that your account has been created by the Darimaids Admin team.</p>
+        
+        <p>You can now log in using the details below:</p>
+        <div style="background-color: #f3f4f6; padding: 15px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Email:</strong> ${account.email}</p>
+          <p><strong>Password:</strong> ${password}</p>
+        </div>
+        
+        <p>Click the button below to log in to your dashboard:</p>
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="https://darimaids-app.com/login}"
+             style="background-color: #2e86de; color: white; padding: 12px 25px; border-radius: 6px; text-decoration: none; font-weight: bold;">
+            Log In to Your Account
+          </a>
+        </div>
+
+        <p>For security, we recommend changing your password immediately after your first login.</p>
+        
+        <p>Welcome aboard! 🎉</p>
+        <br>
+        <p>Best regards,</p>
+        <p><strong>The Darimaids Team</strong></p>
+      </div>
+    </div>
+    
+    <p style="text-align: center; font-size: 12px; color: #999; margin-top: 20px;">
+      © ${new Date().getFullYear()} Darimaids. All rights reserved.
+    </p>
+  </div>
+  `;
+};

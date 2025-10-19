@@ -43,6 +43,9 @@ const cleaningServiceSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    serviceType: {
+        type: String
+    },
     charge: {       
         type: Number,
         required: true

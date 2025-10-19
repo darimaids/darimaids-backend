@@ -46,7 +46,7 @@ export const registerCustomer = async (req: Request, res: Response, next: NextFu
 
     const existingPhoneNumber = await User.findOne({ phoneNumber });
     if (existingPhoneNumber) {
-      return res.status(400).json({ message: "Phone number already exists." });
+      return res.status(400).json({ success: false, message: "Phone number already exists." });
     }
 
     const salt = await bcrypt.genSalt(10);

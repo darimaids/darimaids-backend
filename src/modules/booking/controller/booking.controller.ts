@@ -29,12 +29,13 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       frequency,
       address,
       charge,
+      serviceType
     } = req.body;
 
-    if (!services || !date || !time || !address || !charge) {
+    if (!services || !date || !time || !address || !charge ||!serviceType) {
       return res.status(400).json({
         success: false,
-        message: "Missing required fields: services, date, time, address, and charge are required.",
+        message: "Missing required fields: services, date, time, address, serviceType and charge are required.",
       });
     }
 
@@ -80,6 +81,7 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       cleaners: cleaners || [],
       date,
       time,
+      serviceType,
       duration: duration || null,
       addon: addon || null,
       bookingReference,
