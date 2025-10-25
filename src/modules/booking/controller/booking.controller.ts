@@ -6,6 +6,7 @@ import axios from "axios";
 import Stripe from "stripe";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import { sendBookingEmail, sendBookingPaymentEmail } from "../../../utils/emailService.utils";
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const YOUR_DOMAIN = process.env.CLIENT_URL || "http://localhost:3000";
 
@@ -32,22 +33,137 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       serviceType
     } = req.body;
 
-    if (!services || !date || !time || !address || !charge ||!serviceType) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing required fields: services, date, time, address, serviceType and charge are required.",
-      });
-    }
-
-    if (!fullName || !email || !address || !phoneNumber || !province || !zipCode) {
-      return res.status(400).json({
-        message: "Please fill in all required fields (fullName, email, address, phoneNumber, province, zipCode).",
-      });
+    const requiredFields = { fullName, email, phoneNumber, province, zipCode, services, date, time, address, charge, serviceType };
+    for (const [key, value] of Object.entries(requiredFields)) {
+      if (!value) {
+        return res.status(400).json({
+          success: false,
+          message: `Missing required field: ${key}`,
+        });
+      }
     }
 
     if (!email.includes("@")) {
       return res.status(400).json({ message: "Please enter a valid email address" });
     }
+    // 🔹 Check if user already exists
+    let user = await User.findOne({ email });
+
+    // 🔹 If not, create new user automatically
+    if (!user) {
+      const password = crypto.randomBytes(4).toString("hex");
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      user = await User.create({
+        fullName,
+        email,
+        password: hashedPassword,
+        address,
+        phoneNumber,
+        province,
+        zipCode,
+        role: "customer",
+      });
+    }
+    user.password = undefined as unknown as string;
+    user.workExperience = undefined as unknown as any;
+    user.wallet = undefined as unknown as any;
+
+    const bookingReference = `darimaid-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const booking = await InitializedBooking.create({
+      userId: user._id,
+      services,
+      cleaners: cleaners || [],
+      date,
+      time,
+      serviceType,
+      duration: duration || null,
+      addon: addon || null,
+      bookingReference,
+      specialInstructions: specialInstructions || null,
+      frequency: frequency || "one-time",
+      address,
+      charge,
+      status: "pending",
+    });
+
+    await sendBookingEmail(user, booking);
+
+    return res.status(201).json({
+      success: true,
+      message: "Booking created successfully.",
+      data: { user, booking },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const confirmBooking = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { bookingId } = req.params;
+    const booking = await InitializedBooking.findById(bookingId);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const user = await User.findById(booking.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+    if (booking.status !== "pending") {
+      return res.status(400).json({ success: false, message: "Booking is not in a pending state" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Booking confirmed successfully.",
+      data: { user, booking },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+export const createBookingPayment = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const {
+      fullName,
+      email,
+      phoneNumber,
+      province,
+      zipCode,
+      services,
+      cleaners,
+      date,
+      time,
+      duration,
+      addon,
+      specialInstructions,
+      frequency,
+      address,
+      charge,
+      serviceType
+    } = req.body;
+
+    const requiredFields = { fullName, email, phoneNumber, province, zipCode, services, date, time, address, charge, serviceType };
+    for (const [key, value] of Object.entries(requiredFields)) {
+      if (!value) {
+        return res.status(400).json({
+          success: false,
+          message: `Missing required field: ${key}`,
+        });
+      }
+    }
+
+    if (!email.includes("@")) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+
 
     // 🔹 Check if user already exists
     let user = await User.findOne({ email });
@@ -92,10 +208,41 @@ export const createBooking = async (req: Request, res: Response, next: NextFunct
       status: "pending",
     });
 
+    const amountRaw = booking?.charge;
+    const amount = typeof amountRaw === "number" ? amountRaw : Number(amountRaw) || 0;
+    const reference = (booking?.bookingReference ?? "").toString();
+
+    const params: Stripe.Checkout.SessionCreateParams = {
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "usd", // ngn
+            product_data: {
+              name: `Booking ID =${reference}`,
+            },
+            unit_amount: Math.round(amount * 100),
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "payment",
+      success_url: `${YOUR_DOMAIN}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${YOUR_DOMAIN}/cancel`,
+      metadata: {
+        reference,
+      },
+    };
+
+    const session = await stripe.checkout.sessions.create(params);
+    const checkoutUrl = session.url || "";
+
+    await sendBookingPaymentEmail(user, checkoutUrl);
+
     return res.status(201).json({
       success: true,
       message: "Booking created successfully.",
-      data: { user, booking },
+      data: { user, booking, checkoutUrl },
     });
   } catch (error) {
     next(error);

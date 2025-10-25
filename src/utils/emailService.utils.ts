@@ -1,5 +1,5 @@
 const { SendMailClient } = require("zeptomail");
-import { sendVerifyTokenEmailTemplate, sendResetPasswordEmailTemplate, sendWorkerRegisteredEmailTemplate } from "../utils/emailTemplate";
+import { sendVerifyTokenEmailTemplate, sendResetPasswordEmailTemplate, sendWorkerRegisteredEmailTemplate, sendBookingEmailTemplate, sendBookingPaymentEmailTemplate } from "../utils/emailTemplate";
 const url = "api.zeptomail.com/";
 const token = process.env.ZEPTO_TOKEN;
 const client = new SendMailClient({ url, token });
@@ -68,5 +68,22 @@ export const sendWorkerRegisteredEmail = async ( account: any, password: string 
         to: account.email,
         subject: "Your Darimaids Account Has Been Created",
         htmlContent: sendWorkerRegisteredEmailTemplate(account, password)
+    })
+}
+
+export const sendBookingEmail = async(account: any, booking: any)=>{
+    return sendEmail({
+        to: account.email,
+        subject: "Your Darimaids Booking Confirmation",
+        htmlContent: sendBookingEmailTemplate(account, booking)
+    })
+}
+
+
+export const sendBookingPaymentEmail = async(account: any, checkoutUrl: string)=>{
+    return sendEmail({
+        to: account.email,
+        subject: "Complete Your Booking Payment",
+        htmlContent: sendBookingPaymentEmailTemplate(account, checkoutUrl)
     })
 }

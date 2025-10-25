@@ -81,3 +81,191 @@ export const sendWorkerRegisteredEmailTemplate = (account: any, password: string
   </div>
   `;
 };
+
+
+export const sendBookingEmailTemplate = (account: any, booking: any): string => {
+  const firstName = account?.firstName || account?.fullName?.split(" ")[0] || "there";
+  const bookingId = booking?._id || "your booking";
+
+  return `
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Booking Confirmation - Darimaids</title>
+      <style>
+          body {
+              font-family: 'Arial', sans-serif;
+              background-color: #f9f9f9;
+              color: #333;
+              margin: 0;
+              padding: 0;
+          }
+          .email-container {
+              max-width: 600px;
+              background-color: #ffffff;
+              margin: 40px auto;
+              border-radius: 8px;
+              overflow: hidden;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          }
+          .header {
+              background-color: #0066cc;
+              color: #ffffff;
+              text-align: center;
+              padding: 20px;
+          }
+          .header h1 {
+              margin: 0;
+              font-size: 22px;
+          }
+          .content {
+              padding: 30px 25px;
+              line-height: 1.6;
+          }
+          .content p {
+              margin: 0 0 15px;
+          }
+          .button {
+              display: inline-block;
+              padding: 12px 25px;
+              background-color: #0066cc;
+              color: #ffffff;
+              text-decoration: none;
+              border-radius: 5px;
+              font-weight: bold;
+          }
+          .button:hover {
+              background-color: #004da3;
+          }
+          .footer {
+              background-color: #f1f1f1;
+              color: #555;
+              text-align: center;
+              padding: 15px;
+              font-size: 14px;
+          }
+      </style>
+  </head>
+  <body>
+      <div class="email-container">
+          <div class="header">
+              <h1>Booking Confirmation</h1>
+          </div>
+          <div class="content">
+              <p>Dear ${firstName},</p>
+              <p>Thank you for choosing <strong>Darimaids</strong> for your cleaning needs! We're excited to help make your home sparkle ✨.</p>
+              <p>Please click the button below to complete your payment and confirm your booking:</p>
+
+              <p style="text-align:center;">
+                  <a href="http://localhost:9900/confirmBooking/${bookingId}" style="background-color: #0066cc; color: #fff; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; display: inline-block; margin: 10px 0;">Complete Your Payment</a>
+              </p>
+
+              <p>If you have any questions or need further assistance, our support team is happy to help at 
+              <a href="mailto:support@darimaids.com">support@darimaids.com</a>.</p>
+
+              <p>Best regards,<br/><strong>The Darimaids Team</strong></p>
+          </div>
+          <div class="footer">
+              <p>© ${new Date().getFullYear()} Darimaids. All rights reserved.</p>
+          </div>
+      </div>
+  </body>
+  </html>
+  `;
+};
+
+
+
+export const sendBookingPaymentEmailTemplate = (account: any, checkoutUrl: any): string => {
+  const firstName = account?.firstName || account?.fullName?.split(" ")[0] || "there";
+  
+  return `
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Booking Payment Confirmation - Darimaids</title>
+      <style>
+          body {
+              font-family: 'Arial', sans-serif;
+              background-color: #f9f9f9;
+              color: #333;
+              margin: 0;
+              padding: 0;
+          }
+          .email-container {
+              max-width: 600px;
+              background-color: #ffffff;
+              margin: 40px auto;
+              border-radius: 8px;
+              overflow: hidden;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          }
+          .header {
+              background-color: #0066cc;
+              color: #ffffff;
+              text-align: center;
+              padding: 20px;
+          }
+          .header h1 {
+              margin: 0;
+              font-size: 22px;
+          }
+          .content {
+              padding: 30px 25px;
+              line-height: 1.6;
+          }
+          .content p {
+              margin: 0 0 15px;
+          }
+          .button {
+              display: inline-block;
+              padding: 12px 25px;
+              background-color: #0066cc;
+              color: #ffffff;
+              text-decoration: none;
+              border-radius: 5px;
+              font-weight: bold;
+          }
+          .button:hover {
+              background-color: #004da3;
+          }
+          .footer {
+              background-color: #f1f1f1;
+              color: #555;
+              text-align: center;
+              padding: 15px;
+              font-size: 14px;
+          }
+      </style>
+  </head>
+  <body>
+      <div class="email-container">
+          <div class="header">
+              <h1>Booking Payment Confirmation</h1>
+          </div>
+          <div class="content">
+              <p>Dear ${firstName},</p>
+              <p>Thank you for choosing <strong>Darimaids</strong> for your cleaning needs! We're excited to help make your home sparkle ✨.</p>
+              <p>Please click the button below to complete your payment and confirm your booking:</p>
+
+              <p style="text-align:center;">
+                  <a href="${checkoutUrl}" style="background-color: #0066cc; color: #fff; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; display: inline-block; margin: 10px 0;">Complete Your Payment</a>
+              </p>
+
+              <p>If you have any questions or need further assistance, our support team is happy to help at 
+              <a href="mailto:support@darimaids.com">support@darimaids.com</a>.</p>
+
+              <p>Best regards,<br/><strong>The Darimaids Team</strong></p>
+          </div>
+          <div class="footer">
+              <p>© ${new Date().getFullYear()} Darimaids. All rights reserved.</p>
+          </div>
+      </div>
+  </body>
+  </html>
+  `;
+};
