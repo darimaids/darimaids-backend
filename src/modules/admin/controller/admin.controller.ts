@@ -685,7 +685,7 @@ export const adminRegisterWorker = async (req: Request, res: Response, next: Nex
 
     return res.status(201).json({
       success: true,
-      message: "Worker registered successfully. Please verify your email.",
+      message: "Admin registered Worker successfully",
       data: newUser,
     });
   } catch (error) {

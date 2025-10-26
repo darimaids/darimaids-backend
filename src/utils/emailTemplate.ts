@@ -45,7 +45,7 @@ export const sendWorkerRegisteredEmailTemplate = (account: any, password: string
     <div style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
       
       <div style="background: #2e86de; color: white; padding: 20px; text-align: center;">
-        <h2>Welcome to Reva!</h2>
+        <h2>Welcome to Darimaids!</h2>
       </div>
       
       <div style="padding: 25px;">
